@@ -1,0 +1,4 @@
+/.env
+/backend/.env
+/vendor/
+/storage/dosen_materi/
