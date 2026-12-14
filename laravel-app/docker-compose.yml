@@ -1,0 +1,56 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tim3_app
+    restart: unless-stopped
+    working_dir: /var/www
+    volumes:
+      - ./:/var/www
+      - tim3_vendor:/var/www/vendor
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - tim3-network
+
+  nginx:
+    image: nginx:alpine
+    container_name: tim3_nginx
+    restart: unless-stopped
+    ports:
+      - "8003:80"
+    volumes:
+      - ./:/var/www:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+    networks:
+      - tim3-network
+
+  db:
+    image: postgres:17
+    container_name: tim3_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: "${DB_DATABASE:-sia_iti}"
+      POSTGRES_USER: "${DB_USERNAME:-postgres}"
+      POSTGRES_PASSWORD: "${DB_PASSWORD:-PasswordTim3_2026}"
+    volumes:
+      - tim3_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - tim3-network
+
+volumes:
+  tim3_pgdata:
+  tim3_vendor:
+
+networks:
+  tim3-network:
+    driver: bridge
